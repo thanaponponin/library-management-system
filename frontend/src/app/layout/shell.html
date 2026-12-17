@@ -1,0 +1,39 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar__inner container">
+    <a routerLink="/books" class="brand" aria-label="Library home">
+      <span class="brand__mark" aria-hidden="true">📚</span>
+      <span class="brand__name">City Library</span>
+    </a>
+
+    <button type="button" class="topbar__toggle" [attr.aria-expanded]="menuOpen()" aria-controls="main-nav"
+            (click)="menuOpen.set(!menuOpen())">
+      <span class="sr-only">Toggle navigation</span>☰
+    </button>
+
+    <nav id="main-nav" class="nav" [class.nav--open]="menuOpen()" aria-label="Main">
+      <a routerLink="/books" routerLinkActive="nav__link--active" class="nav__link">Books</a>
+      <a routerLink="/my-loans" routerLinkActive="nav__link--active" class="nav__link">My loans</a>
+      @if (auth.isLibrarian()) {
+        <span class="nav__divider" aria-hidden="true"></span>
+        <a routerLink="/admin/loans" routerLinkActive="nav__link--active" class="nav__link">Transactions</a>
+        <a routerLink="/admin/members" routerLinkActive="nav__link--active" class="nav__link">Members</a>
+        <a routerLink="/admin/catalog" routerLinkActive="nav__link--active" class="nav__link">Shelves &amp; categories</a>
+        <a routerLink="/admin/audit" routerLinkActive="nav__link--active" class="nav__link">Audit log</a>
+      }
+      <div class="nav__user">
+        @if (auth.user(); as user) {
+          <span class="nav__name" [title]="user.email">
+            {{ user.fullName }}
+            <span class="badge badge--{{ user.role === 'Librarian' ? 'accent' : 'neutral' }}">{{ user.role }}</span>
+          </span>
+        }
+        <button type="button" class="btn btn--ghost btn--sm" (click)="auth.logout()">Sign out</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="container page">
+  <router-outlet />
+</main>

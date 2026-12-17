@@ -1,0 +1,147 @@
+<div class="page-header">
+  <div>
+    <h1>Books</h1>
+    <p class="muted">Search the catalogue by title, author, ISBN, category or availability.</p>
+  </div>
+  @if (auth.isLibrarian()) {
+    <a routerLink="/books/new" class="btn">+ Add book</a>
+  }
+</div>
+
+@if (!hasFilters() && recommendations().length > 0) {
+  <section class="recommendations" aria-labelledby="rec-title">
+    <h2 id="rec-title" class="section-title">✨ Recommended for you</h2>
+    <div class="rec-grid">
+      @for (rec of recommendations(); track rec.book.id) {
+        <a class="card rec-card" [routerLink]="['/books', rec.book.id]">
+          <span class="rec-card__category">{{ rec.book.categoryName }}</span>
+          <strong class="rec-card__title">{{ rec.book.title }}</strong>
+          <span class="muted">{{ rec.book.author }}</span>
+          <small class="rec-card__reason">{{ rec.reason }}</small>
+        </a>
+      }
+    </div>
+  </section>
+}
+
+<form class="card filters" [formGroup]="filters" (ngSubmit)="apply()" role="search">
+  <div class="filters__row">
+    <label class="field filters__search">
+      <span class="sr-only">Search</span>
+      <input class="input" type="search" formControlName="search" placeholder="Search title, author or ISBN…" />
+    </label>
+    <label class="field">
+      <span class="sr-only">Category</span>
+      <select class="input" formControlName="categoryId">
+        <option value="">All categories</option>
+        @for (c of catalog.categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="sr-only">Availability</span>
+      <select class="input" formControlName="status">
+        <option value="">Any availability</option>
+        <option value="Available">Available</option>
+        <option value="Unavailable">Unavailable</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="sr-only">Sort by</span>
+      <select class="input" formControlName="sort">
+        <option value="Title:Asc">Title A–Z</option>
+        <option value="Title:Desc">Title Z–A</option>
+        <option value="Author:Asc">Author A–Z</option>
+        <option value="PublicationYear:Desc">Newest first</option>
+        <option value="PublicationYear:Asc">Oldest first</option>
+        <option value="Availability:Desc">Most available</option>
+        <option value="CreatedAt:Desc">Recently added</option>
+      </select>
+    </label>
+  </div>
+
+  <button type="button" class="link filters__toggle" [attr.aria-expanded]="showAdvanced()" (click)="showAdvanced.set(!showAdvanced())">
+    {{ showAdvanced() ? '− Hide' : '+ Show' }} advanced filters
+  </button>
+
+  @if (showAdvanced()) {
+    <div class="filters__advanced">
+      <label class="field"><span class="field__label">Author</span><input class="input" formControlName="author" /></label>
+      <label class="field"><span class="field__label">ISBN</span><input class="input" formControlName="isbn" /></label>
+      <label class="field"><span class="field__label">Publisher</span><input class="input" formControlName="publisher" /></label>
+      <label class="field">
+        <span class="field__label">Shelf</span>
+        <select class="input" formControlName="shelfId">
+          <option value="">Any shelf</option>
+          @for (s of catalog.shelves(); track s.id) {
+            <option [value]="s.id">{{ s.code }} · {{ s.location }}</option>
+          }
+        </select>
+      </label>
+      <label class="field"><span class="field__label">Year from</span><input class="input" type="number" formControlName="yearFrom" /></label>
+      <label class="field"><span class="field__label">Year to</span><input class="input" type="number" formControlName="yearTo" /></label>
+    </div>
+  }
+
+  <div class="filters__actions">
+    <button type="submit" class="btn btn--sm">Apply filters</button>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="clear()">Clear</button>
+    }
+  </div>
+</form>
+
+@if (error()) {
+  <div class="alert alert--error" role="alert">{{ error() }}</div>
+}
+
+<section class="card" [attr.aria-busy]="loading()">
+  @if (loading() && !result()) {
+    <div class="skeleton-list" aria-label="Loading books">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton"></div> }
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <div class="empty">
+        <p><strong>No books match your search.</strong></p>
+        <p class="muted">Try fewer filters or a different spelling.</p>
+      </div>
+    } @else {
+      <div class="table-wrap" [class.is-loading]="loading()">
+        <table class="table table--responsive">
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col">Author</th>
+              <th scope="col">Category</th>
+              <th scope="col">Year</th>
+              <th scope="col">Shelf</th>
+              <th scope="col">Availability</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (book of page.items; track book.id) {
+              <tr>
+                <td data-label="Title">
+                  <a [routerLink]="['/books', book.id]" class="table__title">{{ book.title }}</a>
+                  <small class="muted mono">ISBN {{ book.isbn }}</small>
+                </td>
+                <td data-label="Author">{{ book.author }}</td>
+                <td data-label="Category">{{ book.categoryName }}</td>
+                <td data-label="Year">{{ book.publicationYear }}</td>
+                <td data-label="Shelf"><span class="mono">{{ book.shelfCode }}</span></td>
+                <td data-label="Availability">
+                  <app-status-badge [status]="book.availabilityStatus" />
+                  <small class="muted"> {{ book.availableCopies }}/{{ book.totalCopies }}</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page.page" [pageSize]="page.pageSize" [totalCount]="page.totalCount"
+                      [totalPages]="page.totalPages" (pageChange)="goToPage($event)" />
+    }
+  }
+</section>

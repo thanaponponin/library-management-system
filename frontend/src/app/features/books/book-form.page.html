@@ -1,0 +1,85 @@
+<a [routerLink]="id() ? ['/books', id()] : ['/books']" class="back-link">← Back</a>
+
+<form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="loading()">
+  <h1>{{ isEdit() ? 'Edit book' : 'Add a book' }}</h1>
+
+  @if (error()) {
+    <div class="alert alert--error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="form__grid">
+    <label class="field form__wide">
+      <span class="field__label">Title *</span>
+      <input class="input" formControlName="title" />
+      <app-field-error [control]="form.controls.title" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Author *</span>
+      <input class="input" formControlName="author" />
+      <app-field-error [control]="form.controls.author" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">ISBN *</span>
+      <input class="input mono" formControlName="isbn" placeholder="978-0-13-235088-4" />
+      <app-field-error [control]="form.controls.isbn" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Publisher *</span>
+      <input class="input" formControlName="publisher" />
+      <app-field-error [control]="form.controls.publisher" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Publication year *</span>
+      <input class="input" type="number" formControlName="publicationYear" min="1450" [max]="maxYear" />
+      <app-field-error [control]="form.controls.publicationYear" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Category *</span>
+      <select class="input" formControlName="categoryId">
+        <option [ngValue]="0" disabled>Select a category</option>
+        @for (c of catalog.categories(); track c.id) {
+          <option [ngValue]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <app-field-error [control]="form.controls.categoryId" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Shelf / location *</span>
+      <select class="input" formControlName="shelfId">
+        <option [ngValue]="0" disabled>Select a shelf</option>
+        @for (s of catalog.shelves(); track s.id) {
+          <option [ngValue]="s.id">{{ s.code }} · {{ s.location }}</option>
+        }
+      </select>
+      <app-field-error [control]="form.controls.shelfId" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Total copies *</span>
+      <input class="input" type="number" formControlName="totalCopies" min="1" />
+      @if (copiesOnLoan() > 0) {
+        <small class="field__hint">{{ copiesOnLoan() }} on loan; cannot go below that.</small>
+      }
+      <app-field-error [control]="form.controls.totalCopies" />
+    </label>
+
+    <label class="field form__wide">
+      <span class="field__label">Description</span>
+      <textarea class="input" rows="4" formControlName="description"></textarea>
+      <app-field-error [control]="form.controls.description" />
+    </label>
+  </div>
+
+  <div class="form__actions">
+    <a class="btn btn--ghost" [routerLink]="id() ? ['/books', id()] : ['/books']">Cancel</a>
+    <button type="submit" class="btn" [disabled]="saving() || loading()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Add book' }}
+    </button>
+  </div>
+</form>

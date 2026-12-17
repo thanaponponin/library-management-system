@@ -1,0 +1,120 @@
+<a routerLink="/books" class="back-link">← Back to books</a>
+
+@if (loading() && !detail()) {
+  <div class="card"><div class="skeleton"></div><div class="skeleton"></div></div>
+} @else if (notFound()) {
+  <div class="card empty">
+    <p><strong>This book could not be found.</strong></p>
+    <p class="muted">It may have been removed from the inventory.</p>
+  </div>
+} @else if (detail(); as d) {
+  <div class="detail">
+    <article class="card detail__main">
+      <div class="detail__header">
+        <div>
+          <span class="eyebrow">{{ d.book.categoryName }}</span>
+          <h1>{{ d.book.title }}</h1>
+          <p class="detail__author">by {{ d.book.author }}</p>
+        </div>
+        <app-status-badge [status]="d.book.availabilityStatus" />
+      </div>
+
+      @if (d.book.description) {
+        <p>{{ d.book.description }}</p>
+      }
+
+      <dl class="facts">
+        <div><dt>ISBN</dt><dd class="mono">{{ d.book.isbn }}</dd></div>
+        <div><dt>Publisher</dt><dd>{{ d.book.publisher }}</dd></div>
+        <div><dt>Published</dt><dd>{{ d.book.publicationYear }}</dd></div>
+        <div><dt>Shelf</dt><dd><span class="mono">{{ d.book.shelfCode }}</span> · {{ d.book.shelfLocation }}</dd></div>
+        <div><dt>Copies available</dt><dd>{{ d.book.availableCopies }} of {{ d.book.totalCopies }}</dd></div>
+      </dl>
+
+      @if (auth.isLibrarian()) {
+        <div class="detail__admin-actions">
+          <a class="btn btn--ghost btn--sm" [routerLink]="['/books', d.book.id, 'edit']">Edit</a>
+          <button type="button" class="btn btn--ghost btn--sm btn--danger-text" [disabled]="busy()" (click)="remove()">Remove</button>
+        </div>
+      }
+    </article>
+
+    <aside class="detail__side">
+      @if (actionError()) {
+        <div class="alert alert--error" role="alert">{{ actionError() }}</div>
+      }
+
+      <section class="card">
+        <h2 class="section-title">Borrow</h2>
+        @if (d.borrowedByCurrentUser) {
+          <p>You currently have this book.</p>
+          <button type="button" class="btn btn--block" [disabled]="busy()" (click)="returnLoan(d.currentUserLoanId!, 'you')">
+            Return this book
+          </button>
+        } @else if (canBorrow()) {
+          <p class="muted">Loan period is 14 days.</p>
+          <button type="button" class="btn btn--block" [disabled]="busy()" (click)="borrow()">
+            {{ busy() ? 'Please wait…' : 'Borrow this book' }}
+          </button>
+        } @else {
+          <p class="muted">All copies are currently on loan. Please check back later.</p>
+          <button type="button" class="btn btn--block" disabled>Unavailable</button>
+        }
+      </section>
+
+      @if (auth.isLibrarian()) {
+        <section class="card">
+          <h2 class="section-title">Assign to a member</h2>
+          <div class="field combo">
+            <label class="field__label" for="member-search">Member</label>
+            <input id="member-search" class="input" [formControl]="memberSearch" placeholder="Type a name, username or email"
+                   autocomplete="off" (input)="selectedMember.set(null)" />
+            @if (memberResults().length > 0) {
+              <ul class="combo__list" role="listbox">
+                @for (m of memberResults(); track m.id) {
+                  <li>
+                    <button type="button" class="combo__option" role="option" (click)="selectMember(m)">
+                      <strong>{{ m.fullName }}</strong>
+                      <small class="muted">{{ m.username }} · {{ m.activeLoans }} on loan</small>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          <label class="field">
+            <span class="field__label">Loan period (days)</span>
+            <input class="input" type="number" min="1" max="90" [formControl]="loanDays" />
+          </label>
+          <button type="button" class="btn btn--block" [disabled]="busy() || !selectedMember() || loanDays.invalid || d.book.availableCopies === 0"
+                  (click)="assign()">
+            Assign book
+          </button>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">Current borrowers</h2>
+          @if (d.currentBorrowers?.length) {
+            <ul class="borrowers">
+              @for (b of d.currentBorrowers; track b.loanId) {
+                <li>
+                  <div>
+                    <strong>{{ b.fullName }}</strong>
+                    <small class="muted">Due {{ b.dueDate | date: 'mediumDate' }}</small>
+                    @if (b.isOverdue) { <span class="badge badge--danger">Overdue</span> }
+                  </div>
+                  <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="returnLoan(b.loanId, b.fullName)">
+                    Process return
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No copies are on loan.</p>
+          }
+          <a class="link" [routerLink]="['/admin/loans']" [queryParams]="{ bookId: d.book.id }">View full history →</a>
+        </section>
+      }
+    </aside>
+  </div>
+}
